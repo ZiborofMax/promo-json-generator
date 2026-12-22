@@ -1544,6 +1544,32 @@ function scheduleTournamentJsonImport() {
   }, 250);
 }
 
+function withExplicitWidgetSubtitles(rules) {
+  if (!Array.isArray(rules)) {
+    return rules;
+  }
+
+  return rules.map((rule) => {
+    if (!rule || typeof rule !== "object" || !Array.isArray(rule.widgets)) {
+      return rule;
+    }
+
+    return {
+      ...rule,
+      widgets: rule.widgets.map((widget) => {
+        if (!widget || typeof widget !== "object") {
+          return widget;
+        }
+
+        return {
+          ...widget,
+          subtitle: String(widget.subtitle || "").trim()
+        };
+      })
+    };
+  });
+}
+
 function normalizeImportedJsonData(value) {
   const source = value && typeof value === "object" ? value : {};
   const common = source.common && typeof source.common === "object" ? source.common : source;
@@ -1559,7 +1585,7 @@ function normalizeImportedJsonData(value) {
     headerType,
     imageUrl: resolveMarketing1ImageUrl(common.imageUrl),
     header: common.header || "",
-    rules: Array.isArray(common.rules) ? common.rules : [],
+    rules: withExplicitWidgetSubtitles(Array.isArray(common.rules) ? common.rules : []),
     primaryButtonText: common.primaryButtonText || "",
     primaryButtonUrl: common.primaryButtonUrl || "",
     primaryButtonAppUrl: common.primaryButtonAppUrl || common.primaryButtonUrl || "",
@@ -1590,7 +1616,16 @@ function normalizeImportedJsonData(value) {
     guestEnabled: Boolean(source.guestEnabled),
     ...(source.guestEnabled ? { guestContentMode: source.guestContentMode === "custom" || (!source.guestContentMode && source.guest) ? "custom" : "duplicate" } : {}),
     common: normalizedCommon,
-    ...(source.guestEnabled && source.guest ? { guest: cloneData(source.guest) } : {})
+    ...(source.guestEnabled && source.guest
+      ? {
+          guest: {
+            ...cloneData(source.guest),
+            ...(Array.isArray(source.guest.rules)
+              ? { rules: withExplicitWidgetSubtitles(source.guest.rules) }
+              : {})
+          }
+        }
+      : {})
   };
 }
 
